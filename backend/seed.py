@@ -11,6 +11,7 @@ from database import engine, Base, SessionLocal
 from models import User, VolunteerProfile, OrganisationProfile, Mission, MissionRole, Application
 from auth import get_password_hash
 from matching import calculate_match_score
+from config import ADMIN_EMAIL, ADMIN_PASSWORD, ADMIN_NAME
 
 def seed_database(drop_existing=True):
     print("--------------------------------------------------")
@@ -25,11 +26,26 @@ def seed_database(drop_existing=True):
     db = SessionLocal()
 
     try:
-        # 1. Create Organisation
+        # 0. Create Dev Admin Account (if not already present)
+        admin_user = db.query(User).filter(User.email == ADMIN_EMAIL).first()
+        if not admin_user:
+            admin_user = User(
+                email=ADMIN_EMAIL,
+                hashed_password=get_password_hash(ADMIN_PASSWORD),
+                role="admin",
+                is_active=True,
+                full_name=ADMIN_NAME,
+            )
+            db.add(admin_user)
+            db.commit()
+            db.refresh(admin_user)
+
+        # 1. Create Verified Demo Organisation
         org_user = User(
             email="org@sevapath.org",
             hashed_password=get_password_hash("Password123!"),
-            role="organisation"
+            role="organisation",
+            is_active=True,
         )
         db.add(org_user)
         db.commit()
@@ -40,11 +56,49 @@ def seed_database(drop_existing=True):
             org_name="Seva Relief Foundation (Lucknow)",
             contact="+91-9876543210",
             location_city="Lucknow",
-            description="Grassroots community action network delivering food security, emergency aid, and literacy support across Lucknow."
+            description="Grassroots community action network delivering food security, emergency aid, and literacy support across Lucknow.",
+            registration_number="UP/LKO/2021/004812",
+            darpan_id="UP/2021/0294812",
+            org_type="Trust",
+            official_email="org@sevapath.org",
+            registered_address="14, Mahatma Gandhi Marg, Hazratganj, Lucknow, UP 226001",
+            verification_status="verified",
+            verification_submitted_at=datetime.datetime.utcnow(),
+            verification_reviewed_at=datetime.datetime.utcnow(),
+            verification_reviewed_by=admin_user.id,
         )
         db.add(org_profile)
         db.commit()
         db.refresh(org_profile)
+
+        # 1b. Create a Pending Demo Organisation for Admin Review
+        pending_org_user = User(
+            email="greenearth@sevapath.org",
+            hashed_password=get_password_hash("Password123!"),
+            role="organisation",
+            is_active=True,
+        )
+        db.add(pending_org_user)
+        db.commit()
+        db.refresh(pending_org_user)
+
+        pending_org_profile = OrganisationProfile(
+            user_id=pending_org_user.id,
+            org_name="GreenEarth Lucknow Action",
+            contact="+91-9876501122",
+            location_city="Lucknow",
+            description="Youth-led urban plantation and riverfront cleanliness collective in Gomti Nagar.",
+            registration_number="UP/LKO/2024/009145",
+            darpan_id="UP/2024/0411209",
+            org_type="Society",
+            official_email="greenearth@sevapath.org",
+            registered_address="22, Vibhuti Khand, Gomti Nagar, Lucknow, UP 226010",
+            verification_status="pending",
+            verification_submitted_at=datetime.datetime.utcnow(),
+        )
+        db.add(pending_org_profile)
+        db.commit()
+        db.refresh(pending_org_profile)
 
         # 2. Create 8 Diverse Volunteers (at least 3 beginners)
         volunteers_data = [
@@ -208,18 +262,27 @@ def seed_database(drop_existing=True):
         days_ahead = 6 - today.weekday()
         if days_ahead <= 0:
             days_ahead += 7
-        next_sunday = (today + datetime.timedelta(days=days_ahead)).isoformat()
+        next_sunday_dt = today + datetime.timedelta(days=days_ahead)
+        next_sunday = next_sunday_dt.isoformat()
+        next_saturday = (next_sunday_dt - datetime.timedelta(days=1)).isoformat()
 
         m1 = Mission(
             org_id=org_profile.id,
             title="Weekend Community Food Distribution Drive",
+            description="Prepare and distribute 400 nutritious meal kits across Hazratganj community shelters.",
             cause="Food Relief",
             date=next_sunday,
+            start_time="09:00",
+            end_time="13:00",
             time_slot="Morning (09:00 - 13:00)",
+            application_deadline=next_saturday,
             location_lat=26.8467,
             location_lng=80.9462,
             neighbourhood_name="Hazratganj",
-            city="Lucknow"
+            city="Lucknow",
+            status="recruiting",
+            ai_generated=False,
+            ai_reviewed=True,
         )
         db.add(m1)
         db.commit()
@@ -248,13 +311,20 @@ def seed_database(drop_existing=True):
         m2 = Mission(
             org_id=org_profile.id,
             title="Youth Digital Literacy & Math Mentorship",
+            description="Hands-on math and introductory coding mentorship for middle-school students in Gomti Nagar.",
             cause="Education",
             date=next_sunday,
+            start_time="10:00",
+            end_time="13:00",
             time_slot="Morning (10:00 - 13:00)",
+            application_deadline=next_saturday,
             location_lat=26.8530,
             location_lng=80.9980,
             neighbourhood_name="Gomti Nagar",
-            city="Lucknow"
+            city="Lucknow",
+            status="recruiting",
+            ai_generated=False,
+            ai_reviewed=True,
         )
         db.add(m2)
         db.commit()

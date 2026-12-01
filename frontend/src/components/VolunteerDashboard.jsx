@@ -3,6 +3,11 @@ import { api } from '../api';
 import { useAuth } from '../AuthContext';
 import MatchBreakdownBar from './MatchBreakdownBar';
 import VolunteerProfileView from './VolunteerProfileView';
+import VolunteerMyMissionsTab from './VolunteerMyMissionsTab';
+import VolunteerTrainingMentorTab from './VolunteerTrainingMentorTab';
+import VolunteerActiveMissionTab from './VolunteerActiveMissionTab';
+import VolunteerFeedbackTab from './VolunteerFeedbackTab';
+import VolunteerGrowthImpactTab from './VolunteerGrowthImpactTab';
 import {
   Sparkles,
   Calendar,
@@ -14,9 +19,13 @@ import {
   Award,
   ArrowRight,
   User,
-  Heart,
   Send,
   RefreshCw,
+  BookOpen,
+  Play,
+  Briefcase,
+  MessageSquare,
+  TrendingUp,
 } from 'lucide-react';
 
 export default function VolunteerDashboard() {
@@ -165,29 +174,113 @@ export default function VolunteerDashboard() {
 
         <button
           onClick={() => setActiveTab('applications')}
-          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
             activeTab === 'applications'
               ? 'border-[#0F9D8A] text-[#0F2744]'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
           <Send className="w-4 h-4 text-[#0F2744]" />
-          My Applications & Invites
+          Applications
           <span className="px-2 py-0.5 rounded-full text-xs bg-slate-100 text-slate-700 font-bold border border-slate-200">
             {applications.length}
           </span>
         </button>
 
         <button
+          onClick={() => setActiveTab('my_missions')}
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
+            activeTab === 'my_missions'
+              ? 'border-[#0F9D8A] text-[#0F2744]'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Briefcase className="w-4 h-4 text-[#0F9D8A]" />
+          My Missions
+        </button>
+
+        <button
+          onClick={() => setActiveTab('training')}
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
+            activeTab === 'training'
+              ? 'border-[#0F9D8A] text-[#0F2744]'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <BookOpen className="w-4 h-4 text-[#0F9D8A]" />
+          Training Centre
+        </button>
+
+        <button
+          onClick={() => setActiveTab('mentor')}
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
+            activeTab === 'mentor'
+              ? 'border-[#0F9D8A] text-[#0F2744]'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Award className="w-4 h-4 text-[#F28C28]" />
+          My Mentor
+        </button>
+
+        <button
+          onClick={() => setActiveTab('active_mission')}
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
+            activeTab === 'active_mission'
+              ? 'border-[#0F9D8A] text-[#0F2744]'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Play className="w-4 h-4 text-[#F28C28]" />
+          Active Mission
+        </button>
+
+        <button
+          onClick={() => setActiveTab('feedback')}
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
+            activeTab === 'feedback'
+              ? 'border-[#0F9D8A] text-[#0F2744]'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <MessageSquare className="w-4 h-4 text-[#0F9D8A]" />
+          Feedback
+        </button>
+
+        <button
+          onClick={() => setActiveTab('growth')}
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
+            activeTab === 'growth'
+              ? 'border-[#0F9D8A] text-[#0F2744]'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <TrendingUp className="w-4 h-4 text-[#0F9D8A]" />
+          My Growth
+        </button>
+
+        <button
+          onClick={() => setActiveTab('impact')}
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
+            activeTab === 'impact'
+              ? 'border-[#0F9D8A] text-[#0F2744]'
+              : 'border-transparent text-slate-500 hover:text-slate-800'
+          }`}
+        >
+          <Award className="w-4 h-4 text-[#F28C28]" />
+          My Impact
+        </button>
+
+        <button
           onClick={() => setActiveTab('profile')}
-          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all ${
+          className={`pb-3 px-3 text-sm font-bold flex items-center gap-2 border-b-2 transition-all whitespace-nowrap ${
             activeTab === 'profile'
               ? 'border-[#0F9D8A] text-[#0F2744]'
               : 'border-transparent text-slate-500 hover:text-slate-800'
           }`}
         >
           <User className="w-4 h-4 text-[#0F2744]" />
-          Volunteer Profile
+          Profile
         </button>
       </div>
 
@@ -233,6 +326,11 @@ export default function VolunteerDashboard() {
                             <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal-50 text-[#0F9D8A] border border-teal-200">
                               {item.mission_cause}
                             </span>
+                            {item.mission_status && (
+                              <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-sky-50 text-sky-800 border border-sky-200 capitalize">
+                                {item.mission_status.replace('_', ' ')}
+                              </span>
+                            )}
                             {item.beginner_friendly && (
                               <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-emerald-50 text-emerald-800 border border-emerald-200 flex items-center gap-1">
                                 🌱 Beginner Friendly
@@ -240,6 +338,11 @@ export default function VolunteerDashboard() {
                             )}
                             <span className="text-xs text-slate-400">•</span>
                             <span className="text-xs font-semibold text-slate-600">{item.org_name}</span>
+                            {item.org_verification_status === 'verified' && (
+                              <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-bold bg-emerald-50 text-emerald-700 border border-emerald-200">
+                                <CheckCircle2 className="w-3 h-3" /> Verified NGO
+                              </span>
+                            )}
                           </div>
 
                           <h2 className="text-xl font-extrabold text-[#0F2744] tracking-tight pt-1">
@@ -307,7 +410,12 @@ export default function VolunteerDashboard() {
                       </div>
 
                       {/* Factor Breakdown Bars */}
-                      <MatchBreakdownBar breakdown={item.breakdown} totalScore={score} />
+                      <MatchBreakdownBar
+                        breakdown={item.breakdown}
+                        totalScore={score}
+                        reliability={item.reliability}
+                        verifiedEvidence={item.verified_evidence}
+                      />
 
                       {/* Required skills & Apply CTA */}
                       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pt-2">
@@ -421,6 +529,41 @@ export default function VolunteerDashboard() {
             </div>
           )}
         </div>
+      )}
+
+      {/* TAB: MY MISSIONS */}
+      {activeTab === 'my_missions' && (
+        <VolunteerMyMissionsTab onDataChanged={loadData} />
+      )}
+
+      {/* TAB: TRAINING CENTRE */}
+      {activeTab === 'training' && (
+        <VolunteerTrainingMentorTab mode="training" />
+      )}
+
+      {/* TAB: MY MENTOR */}
+      {activeTab === 'mentor' && (
+        <VolunteerTrainingMentorTab mode="mentor" />
+      )}
+
+      {/* TAB: ACTIVE MISSION */}
+      {activeTab === 'active_mission' && (
+        <VolunteerActiveMissionTab />
+      )}
+
+      {/* TAB: FEEDBACK */}
+      {activeTab === 'feedback' && (
+        <VolunteerFeedbackTab />
+      )}
+
+      {/* TAB: MY GROWTH */}
+      {activeTab === 'growth' && (
+        <VolunteerGrowthImpactTab mode="growth" />
+      )}
+
+      {/* TAB: MY IMPACT */}
+      {activeTab === 'impact' && (
+        <VolunteerGrowthImpactTab mode="impact" />
       )}
 
       {/* TAB 3: VOLUNTEER PROFILE */}

@@ -3,28 +3,22 @@ import { AuthProvider, useAuth } from './AuthContext';
 import Navbar from './components/Navbar';
 import VolunteerDashboard from './components/VolunteerDashboard';
 import OrganisationDashboard from './components/OrganisationDashboard';
+import AdminDashboard from './components/AdminDashboard';
 import AuthModal from './components/AuthModal';
 import {
   HeartHandshake,
   Sparkles,
   Target,
-  Users,
   Building2,
   CheckCircle2,
   ArrowRight,
-  MapPin,
-  Calendar,
-  Compass,
-  Award,
 } from 'lucide-react';
 
 function MainApp() {
   const { user, loading } = useAuth();
   const [authModal, setAuthModal] = useState(null); // 'login' | 'signup' | null
-  const [authRole, setAuthRole] = useState('volunteer');
 
-  const openAuth = (mode, role = 'volunteer') => {
-    setAuthRole(role);
+  const openAuth = (mode) => {
     setAuthModal(mode);
   };
 
@@ -48,7 +42,9 @@ function MainApp() {
       {/* Main Content Area */}
       <main className="flex-1">
         {user ? (
-          user.role === 'organisation' ? (
+          user.role === 'admin' ? (
+            <AdminDashboard />
+          ) : user.role === 'organisation' ? (
             <OrganisationDashboard />
           ) : (
             <VolunteerDashboard />

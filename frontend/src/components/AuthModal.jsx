@@ -10,10 +10,6 @@ import {
   AlertCircle,
   ArrowRight,
   MapPin,
-  Sparkles,
-  Phone,
-  Check,
-  Plus,
 } from 'lucide-react';
 
 const COMMON_INTERESTS = [

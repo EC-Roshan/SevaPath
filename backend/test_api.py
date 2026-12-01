@@ -1,4 +1,12 @@
+import os
+import tempfile
 import json
+
+# Use an isolated temporary DB with dynamic future dates (preserves existing sevapath.db)
+_tmp_db = tempfile.NamedTemporaryFile(suffix=".db", delete=False)
+_tmp_db.close()
+os.environ["DATABASE_URL"] = f"sqlite:///{_tmp_db.name}"
+
 from fastapi.testclient import TestClient
 from main import app
 

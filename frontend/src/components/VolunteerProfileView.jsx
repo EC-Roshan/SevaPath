@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { api } from '../api';
 import { useAuth } from '../AuthContext';
-import { User, MapPin, Sparkles, Check, Plus, X, Save, AlertCircle } from 'lucide-react';
+import { MapPin, Check, X, Save, AlertCircle } from 'lucide-react';
 
 const COMMON_INTERESTS = [
   'Food Relief',
@@ -62,6 +62,16 @@ export default function VolunteerProfileView({ onSaved }) {
     neighbourhood_name: 'Hazratganj',
     max_distance_km: 10,
     willingness_to_learn: true,
+    country_code: '+91',
+    phone_e164: '',
+    sms_consent: false,
+    sms_preferences: {
+      invitations: true,
+      confirmations: true,
+      reminders: true,
+      replacements: true,
+      cancellations: true,
+    },
   });
 
   const [newSkill, setNewSkill] = useState('');
@@ -85,6 +95,16 @@ export default function VolunteerProfileView({ onSaved }) {
           neighbourhood_name: data.neighbourhood_name || 'Hazratganj',
           max_distance_km: data.max_distance_km ?? 10,
           willingness_to_learn: data.willingness_to_learn ?? true,
+          country_code: data.country_code || '+91',
+          phone_e164: data.phone_e164 || '',
+          sms_consent: data.sms_consent ?? false,
+          sms_preferences: data.sms_preferences || {
+            invitations: true,
+            confirmations: true,
+            reminders: true,
+            replacements: true,
+            cancellations: true,
+          },
         });
       } catch (err) {
         setError('Failed to load profile: ' + err.message);
@@ -540,6 +560,44 @@ export default function VolunteerProfileView({ onSaved }) {
               <span>40 km</span>
             </div>
           </div>
+        </div>
+
+        {/* SMS Notification & Consent Settings (Task 9.6) */}
+        <div className="p-4 rounded-xl bg-slate-50 border border-slate-200 space-y-3">
+          <div className="text-xs font-bold text-[#0F2744] uppercase">SMS Notification &amp; Consent Settings</div>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 text-xs">
+            <div>
+              <label className="block font-semibold text-slate-600 mb-1">Country Code</label>
+              <select
+                value={form.country_code}
+                onChange={(e) => setForm({ ...form, country_code: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-2.5 py-1.5 bg-white"
+              >
+                <option value="+91">+91 (India)</option>
+                <option value="+1">+1 (US/CA)</option>
+                <option value="+44">+44 (UK)</option>
+              </select>
+            </div>
+            <div className="sm:col-span-2">
+              <label className="block font-semibold text-slate-600 mb-1">Normalized E.164 Phone (Optional)</label>
+              <input
+                type="text"
+                placeholder="+919876543210"
+                value={form.phone_e164}
+                onChange={(e) => setForm({ ...form, phone_e164: e.target.value })}
+                className="w-full rounded-lg border border-slate-300 px-3 py-1.5 bg-white"
+              />
+            </div>
+          </div>
+          <label className="flex items-center gap-2 text-xs font-semibold text-slate-700 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={form.sms_consent}
+              onChange={(e) => setForm({ ...form, sms_consent: e.target.checked })}
+              className="w-4 h-4 rounded text-[#0F9D8A]"
+            />
+            <span>I consent to receive important mission SMS alerts (invitations, reminders, and backup offers).</span>
+          </label>
         </div>
 
         {/* Submit Button */}

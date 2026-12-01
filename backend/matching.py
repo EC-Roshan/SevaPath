@@ -1,6 +1,158 @@
 import math
+import re
 import datetime
 from typing import Dict, Any, Tuple, List, Optional
+
+SLOT_WINDOWS = {
+    "morning": (6 * 60, 13 * 60),     # 06:00 - 13:00
+    "afternoon": (12 * 60, 17 * 60),  # 12:00 - 17:00
+    "evening": (17 * 60, 21 * 60),    # 17:00 - 21:00
+    "night": (21 * 60, 24 * 60),      # 21:00 - 24:00
+}
+
+
+def parse_time_to_minutes(time_str: Optional[str]) -> Optional[int]:
+    """Parse '09:00', '13:30', '9:00 AM', '1:30 PM' into minutes since midnight."""
+    if not time_str:
+        return None
+    s = str(time_str).strip().upper()
+    m = re.match(r"^(\d{1,2}):(\d{2})\s*(AM|PM)?$", s)
+    if not m:
+        return None
+    hour = int(m.group(1))
+    minute = int(m.group(2))
+    ampm = m.group(3)
+    if ampm == "PM" and hour < 12:
+        hour += 12
+    elif ampm == "AM" and hour == 12:
+        hour = 0
+    if not (0 <= hour <= 24 and 0 <= minute < 60):
+        return None
+    if hour == 24 and minute > 0:
+        return None
+    return hour * 60 + minute
+
+
+def extract_mission_time_window(mission: Dict[str, Any]) -> Tuple[Optional[int], Optional[int], List[str]]:
+    """
+    Extract (start_minutes, end_minutes, slot_keywords) for a mission.
+    Prioritizes explicit start_time/end_time, then HH:MM - HH:MM inside time_slot,
+    then standard slot keywords (morning/afternoon/evening/night).
+    """
+    time_slot = str(mission.get("time_slot") or "").strip()
+    keywords = [kw for kw in SLOT_WINDOWS if kw in time_slot.lower()]
+
+    s_min = parse_time_to_minutes(mission.get("start_time"))
+    e_min = parse_time_to_minutes(mission.get("end_time"))
+
+    if s_min is None or e_min is None:
+        range_match = re.search(
+            r"(\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)\s*[-–to]+\s*(\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)",
+            time_slot,
+            re.IGNORECASE,
+        )
+        if range_match:
+            s_min = parse_time_to_minutes(range_match.group(1))
+            e_min = parse_time_to_minutes(range_match.group(2))
+
+    if (s_min is None or e_min is None) and keywords:
+        starts = [SLOT_WINDOWS[kw][0] for kw in keywords]
+        ends = [SLOT_WINDOWS[kw][1] for kw in keywords]
+        s_min = min(starts)
+        e_min = max(ends)
+
+    return s_min, e_min, keywords
+
+
+def _merge_intervals(intervals: List[Tuple[int, int]]) -> List[Tuple[int, int]]:
+    if not intervals:
+        return []
+    sorted_iv = sorted(intervals, key=lambda x: (x[0], x[1]))
+    merged = [sorted_iv[0]]
+    for start, end in sorted_iv[1:]:
+        prev_start, prev_end = merged[-1]
+        if start <= prev_end:
+            merged[-1] = (prev_start, max(prev_end, end))
+        else:
+            merged.append((start, end))
+    return merged
+
+
+def _volunteer_time_intervals(vol_hours: List[str]) -> Tuple[bool, List[Tuple[int, int]]]:
+    """
+    Convert volunteer availability hours list into (is_any, merged_intervals).
+    """
+    if not vol_hours:
+        return False, []
+    normalized = [str(h).strip().lower() for h in vol_hours if str(h).strip()]
+    if any(h in ("any", "all", "flexible") for h in normalized):
+        return True, [(0, 24 * 60)]
+
+    intervals: List[Tuple[int, int]] = []
+    for h in normalized:
+        matched_kw = False
+        for kw, window in SLOT_WINDOWS.items():
+            if kw in h:
+                intervals.append(window)
+                matched_kw = True
+        if not matched_kw:
+            range_match = re.search(
+                r"(\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)\s*[-–to]+\s*(\d{1,2}:\d{2}(?:\s*(?:AM|PM))?)",
+                h,
+                re.IGNORECASE,
+            )
+            if range_match:
+                s = parse_time_to_minutes(range_match.group(1))
+                e = parse_time_to_minutes(range_match.group(2))
+                if s is not None and e is not None and e > s:
+                    intervals.append((s, e))
+
+    return False, _merge_intervals(intervals)
+
+
+def is_volunteer_time_available(vol_hours: List[str], mission: Dict[str, Any]) -> bool:
+    """
+    Validates that the volunteer's available time slots cover the ENTIRE mission duration
+    when start and end times are available, or match the mission's time slot keyword.
+    """
+    is_any, vol_intervals = _volunteer_time_intervals(vol_hours)
+    if is_any:
+        return True
+    if not vol_intervals:
+        return False
+
+    m_start, m_end, m_keywords = extract_mission_time_window(mission)
+    if m_start is not None and m_end is not None and m_end > m_start:
+        return any(vs <= m_start and m_end <= ve for vs, ve in vol_intervals)
+
+    if m_keywords:
+        vol_text = " ".join(str(h).lower() for h in vol_hours)
+        return all(kw in vol_text for kw in m_keywords)
+
+    # If mission has no recognizable time window at all, allow if volunteer has any hours
+    return len(vol_intervals) > 0
+
+
+def missions_time_overlap(m1: Dict[str, Any], m2: Dict[str, Any]) -> bool:
+    """
+    Returns True if two missions occur on the same date and have overlapping time windows.
+    """
+    d1 = str(m1.get("date") or "").strip()
+    d2 = str(m2.get("date") or "").strip()
+    if not d1 or not d2 or d1 != d2:
+        return False
+
+    s1, e1, kw1 = extract_mission_time_window(m1)
+    s2, e2, kw2 = extract_mission_time_window(m2)
+
+    if s1 is not None and e1 is not None and s2 is not None and e2 is not None:
+        return s1 < e2 and s2 < e1
+
+    if kw1 and kw2:
+        return bool(set(kw1) & set(kw2))
+
+    # Same date with unknown time: conservatively treat as overlapping
+    return True
 
 def haversine_distance(lat1: float, lon1: float, lat2: float, lon2: float) -> float:
     """
@@ -81,18 +233,22 @@ def calculate_match_score(
 
     # 2. Eligibility Filter: Date & Day Availability check
     v_avail = volunteer.get("availability") or {}
-    avail_days = [d.strip().lower() for d in v_avail.get("days", [])]
+    avail_days = [d.strip().lower() for d in v_avail.get("days", []) if str(d).strip()]
     mission_date_str = str(mission.get("date", ""))
     mission_day = get_day_name(mission_date_str)
 
-    # If mission specifies a day, volunteer must have that day in availability
-    # (or if volunteer listed "Any" / all days)
-    is_availability_eligible = True
+    is_day_eligible = True
     if mission_day:
-        if avail_days and "any" not in avail_days:
-            is_availability_eligible = (mission_day.lower() in avail_days)
+        if not avail_days:
+            is_day_eligible = False
+        elif "any" not in avail_days:
+            is_day_eligible = (mission_day.lower() in avail_days)
 
-    is_eligible = is_distance_eligible and is_availability_eligible
+    # 3. Eligibility Filter: Mission Time Slot & Full Duration check
+    vol_hours = [str(h).strip() for h in v_avail.get("hours", []) if str(h).strip()]
+    is_time_eligible = is_volunteer_time_available(vol_hours, mission)
+
+    is_eligible = is_distance_eligible and is_day_eligible and is_time_eligible
 
     # Initialize breakdown
     breakdown = {
@@ -105,10 +261,16 @@ def calculate_match_score(
     }
 
     if not is_eligible:
+        if not is_distance_eligible:
+            reason = "Outside travel radius"
+        elif not is_day_eligible:
+            reason = "Unavailable on mission date"
+        else:
+            reason = "Unavailable for mission time slot"
         return {
             "total_score": 0.0,
             "is_eligible": False,
-            "ineligibility_reason": "Outside travel radius" if not is_distance_eligible else "Unavailable on mission date",
+            "ineligibility_reason": reason,
             "distance_km": distance,
             "breakdown": breakdown
         }
@@ -141,23 +303,8 @@ def calculate_match_score(
     breakdown["location_fit"] = loc_score
 
     # Factor 3: Availability Fit (20 pts)
-    avail_score = 15.0  # Day matched (eligible)
-    mission_time = str(mission.get("time_slot", "")).lower()
-    vol_hours = [h.strip().lower() for h in v_avail.get("hours", [])]
-
-    if not vol_hours or "any" in vol_hours:
-        avail_score = 20.0
-    else:
-        # Check if morning / afternoon / evening / weekend matches
-        time_keywords = ["morning", "afternoon", "evening", "night"]
-        matched_time = False
-        for kw in time_keywords:
-            if kw in mission_time and any(kw in vh for vh in vol_hours):
-                matched_time = True
-                break
-        if matched_time:
-            avail_score = 20.0
-
+    # Both day and time slot/duration matched to pass eligibility
+    avail_score = 20.0
     breakdown["availability_fit"] = avail_score
 
     # Factor 4: Interest Fit (10 pts)
