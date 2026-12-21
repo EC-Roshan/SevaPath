@@ -1,3 +1,4 @@
+import os
 import json
 import re
 import datetime
@@ -5,7 +6,8 @@ from typing import Dict, Any, Optional
 import httpx
 from config import GEMINI_API_KEY
 
-GEMINI_API_URL = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent"
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 
 def get_empty_mission_form(fallback_reason: Optional[str] = None) -> Dict[str, Any]:
     """Returns an empty template structure for manual entry with dynamic upcoming dates."""
