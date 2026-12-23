@@ -166,9 +166,15 @@ export default function OrganisationDashboard() {
   };
 
   useEffect(() => {
-    if (selectedMissionId) {
-      loadApplicants(selectedMissionId);
-    }
+    if (!selectedMissionId) return;
+    loadApplicants(selectedMissionId);
+    const onFocus = () => loadApplicants(selectedMissionId);
+    window.addEventListener('focus', onFocus);
+    const timer = setInterval(() => loadApplicants(selectedMissionId), 30000);
+    return () => {
+      window.removeEventListener('focus', onFocus);
+      clearInterval(timer);
+    };
   }, [selectedMissionId]);
 
   const selectedMissionObj = missions.find((m) => m.id === selectedMissionId) || null;
