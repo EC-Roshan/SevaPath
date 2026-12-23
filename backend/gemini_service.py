@@ -6,7 +6,7 @@ from typing import Dict, Any, Optional
 import httpx
 from config import GEMINI_API_KEY
 
-GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.8-flash").strip()
+GEMINI_MODEL = os.getenv("GEMINI_MODEL", "gemini-3.5-flash-lite").strip()
 GEMINI_API_URL = f"https://generativelanguage.googleapis.com/v1beta/models/{GEMINI_MODEL}:generateContent"
 
 def get_empty_mission_form(fallback_reason: Optional[str] = None) -> Dict[str, Any]:
